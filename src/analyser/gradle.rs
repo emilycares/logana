@@ -26,10 +26,10 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
                 parse_failed_test(i, line_len, lines, project_dir, current_module, &mut errors);
             }
 
-            if line.starts_with(project_dir) {
-                if let Some(error) = parse_error(line, lines.get(i + 2).copied()) {
-                    errors.push(error);
-                }
+            if line.starts_with(project_dir)
+                && let Some(error) = parse_error(line, lines.get(i + 2).copied())
+            {
+                errors.push(error);
             }
         }
     }
@@ -51,10 +51,10 @@ fn parse_failed_test(
             if line.is_empty() {
                 break 'test_case;
             }
-            if line.contains("expected:") {
-                if let Some(expected_line) = line.split_once("expected:") {
-                    msg = Some(expected_line.1);
-                }
+            if line.contains("expected:")
+                && let Some(expected_line) = line.split_once("expected:")
+            {
+                msg = Some(expected_line.1);
             }
             if !line.contains("at ") {
                 continue 'test_case;
@@ -62,45 +62,45 @@ fn parse_failed_test(
             if line.contains("org.junit.jupiter") {
                 continue 'test_case;
             }
-            if let Some((_, line)) = line.split_once("app//") {
-                if let Some((path, rest)) = line.split_once('(') {
-                    let mut language = "java";
-                    if let Some((_, new_lang)) = rest.split_once('.') {
-                        if let Some((new_lang, _)) = new_lang.rsplit_once(':') {
-                            language = new_lang;
-                        }
-                    }
+            if let Some((_, line)) = line.split_once("app//")
+                && let Some((path, rest)) = line.split_once('(')
+            {
+                let mut language = "java";
+                if let Some((_, new_lang)) = rest.split_once('.')
+                    && let Some((new_lang, _)) = new_lang.rsplit_once(':')
+                {
+                    language = new_lang;
+                }
 
-                    if let Some((filename, line)) = rest.split_once(&format!(".{language}:")) {
-                        let line_number = line.trim_end_matches(')');
+                if let Some((filename, line)) = rest.split_once(&format!(".{language}:")) {
+                    let line_number = line.trim_end_matches(')');
 
-                        let language_identifier = match language {
-                            "java" => "java",
-                            "kt" => "kotlin",
-                            a => a,
-                        };
-                        if let Some((class_path, _)) = path.split_once(filename) {
-                            let module =
-                                current_module.map_or(String::new(), |module| format!("/{module}"));
-                            let path = format!(
-                                "{}{}/src/test/{}/{}{}.{}",
-                                project_dir,
-                                module,
-                                language_identifier,
-                                class_path.replace('.', "/"),
-                                filename,
-                                language
-                            );
-                            if let Some(error) = msg {
-                                errors.push(types::Message {
-                                    error: error.trim().to_owned(),
-                                    locations: vec![types::Location {
-                                        path: path.clone(),
-                                        row: line_number.parse::<usize>().unwrap_or_default(),
-                                        col: 0,
-                                    }],
-                                });
-                            }
+                    let language_identifier = match language {
+                        "java" => "java",
+                        "kt" => "kotlin",
+                        a => a,
+                    };
+                    if let Some((class_path, _)) = path.split_once(filename) {
+                        let module =
+                            current_module.map_or(String::new(), |module| format!("/{module}"));
+                        let path = format!(
+                            "{}{}/src/test/{}/{}{}.{}",
+                            project_dir,
+                            module,
+                            language_identifier,
+                            class_path.replace('.', "/"),
+                            filename,
+                            language
+                        );
+                        if let Some(error) = msg {
+                            errors.push(types::Message {
+                                error: error.trim().to_owned(),
+                                locations: vec![types::Location {
+                                    path,
+                                    row: line_number.parse::<usize>().unwrap_or_default(),
+                                    col: 0,
+                                }],
+                            });
                         }
                     }
                 }
@@ -127,17 +127,17 @@ fn parse_error(line: &str, col_line: Option<&str>) -> Option<types::Message> {
         message += msg;
     }
 
-    if let Some(col_line) = col_line {
-        if let Some(col) = col_line.find('^') {
-            return Some(types::Message {
-                error: message.trim().to_string(),
-                locations: vec![types::Location {
-                    path: path.to_string(),
-                    row,
-                    col: col + 1,
-                }],
-            });
-        }
+    if let Some(col_line) = col_line
+        && let Some(col) = col_line.find('^')
+    {
+        return Some(types::Message {
+            error: message.trim().to_string(),
+            locations: vec![types::Location {
+                path: path.to_string(),
+                row,
+                col: col + 1,
+            }],
+        });
     }
     Some(types::Message {
         error: message,

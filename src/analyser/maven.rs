@@ -13,16 +13,16 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
     for i in 0..*line_len {
         if let Some(line) = lines.get(i) {
             let beginning = format!("[ERROR] {project_dir}");
-            if line.starts_with(&beginning) {
-                if let Some(message) = parse_copilation_error(line) {
-                    errors.push(message);
-                }
+            if line.starts_with(&beginning)
+                && let Some(message) = parse_copilation_error(line)
+            {
+                errors.push(message);
             }
 
-            if line.contains("<<< FAILURE!") {
-                if let Some(message) = parse_test_exception(i, lines, line, project_dir) {
-                    errors.push(message);
-                }
+            if line.contains("<<< FAILURE!")
+                && let Some(message) = parse_test_exception(i, lines, line, project_dir)
+            {
+                errors.push(message);
             }
         }
     }
@@ -36,17 +36,15 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
 ///  |      `parse_coppilation_location`()                                    message
 ///  cut away
 fn parse_copilation_error(error: &str) -> Option<types::Message> {
-    if let Some(error) = error.strip_prefix("[ERROR] ") {
-        if let Some((location, _)) = error.split_once(' ') {
-            if let Some(location) = parse_coppilation_location(location) {
-                if let Some((_, error)) = error.split_once("] ") {
-                    return Some(types::Message {
-                        error: error.to_string(),
-                        locations: vec![location],
-                    });
-                }
-            }
-        }
+    if let Some(error) = error.strip_prefix("[ERROR] ")
+        && let Some((location, _)) = error.split_once(' ')
+        && let Some(location) = parse_coppilation_location(location)
+        && let Some((_, error)) = error.split_once("] ")
+    {
+        return Some(types::Message {
+            error: error.to_string(),
+            locations: vec![location],
+        });
     }
 
     None
@@ -59,16 +57,15 @@ fn parse_test_exception(
     project_dir: &str,
 ) -> Option<types::Message> {
     let mut skip_class_until = None;
-    if let Some(line) = line.strip_prefix("[ERROR] ") {
-        if let Some((a, _b)) = line.split_once("  Time elapsed") {
-            if a.contains('.') {
-                // Only check if the classpath is mentioned not only the test
-                // method.
-                // TODO: Check when the class path is mentioned and when not.
-                // might be related to quarkus junit usage
-                skip_class_until = Some(a);
-            }
-        }
+    if let Some(line) = line.strip_prefix("[ERROR] ")
+        && let Some((a, _b)) = line.split_once("  Time elapsed")
+        && a.contains('.')
+    {
+        // Only check if the classpath is mentioned not only the test
+        // method.
+        // TODO: Check when the class path is mentioned and when not.
+        // might be related to quarkus junit usage
+        skip_class_until = Some(a);
     }
     let mut message = String::new();
     for line in &lines[index + 1..lines.len()] {
@@ -82,10 +79,10 @@ fn parse_test_exception(
             if location.starts_with("org.junit") {
                 continue;
             }
-            if let Some(sk) = skip_class_until {
-                if !location.contains(sk) {
-                    continue;
-                }
+            if let Some(sk) = skip_class_until
+                && !location.contains(sk)
+            {
+                continue;
             }
 
             if let Some(location) = parse_test_location(location, project_dir) {
@@ -142,18 +139,18 @@ fn parse_coppilation_location(location: &str) -> Option<types::Location> {
 
 /// "`some.thing.project.controller.AnalyzerTest.should_Test(AnalyzerTest.java:34`)"
 fn parse_test_location(location: &str, project_dir: &str) -> Option<types::Location> {
-    if let Some(class_name) = parse_class_name_from_test_location(location) {
-        if let Some((class_path, _)) = location.split_once(class_name) {
-            let class_path = class_path.replace('.', "/");
-            if let Some(row) = parse_row_from_test_location(location) {
-                let path = format!("{project_dir}/src/test/java/{class_path}{class_name}.java");
+    if let Some(class_name) = parse_class_name_from_test_location(location)
+        && let Some((class_path, _)) = location.split_once(class_name)
+    {
+        let class_path = class_path.replace('.', "/");
+        if let Some(row) = parse_row_from_test_location(location) {
+            let path = format!("{project_dir}/src/test/java/{class_path}{class_name}.java");
 
-                return Some(types::Location {
-                    path,
-                    row: row.to_owned(),
-                    col: 0,
-                });
-            }
+            return Some(types::Location {
+                path,
+                row: row.to_owned(),
+                col: 0,
+            });
         }
     }
     None
@@ -163,10 +160,10 @@ fn parse_test_location(location: &str, project_dir: &str) -> Option<types::Locat
 ///                                                         ------------
 ///                                                         result
 fn parse_class_name_from_test_location(location: &str) -> Option<&str> {
-    if let Some((_, includes_class_name)) = location.split_once('(') {
-        if let Some((class_name, _)) = includes_class_name.split_once('.') {
-            return Some(class_name);
-        }
+    if let Some((_, includes_class_name)) = location.split_once('(')
+        && let Some((class_name, _)) = includes_class_name.split_once('.')
+    {
+        return Some(class_name);
     }
 
     None

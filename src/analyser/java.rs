@@ -145,12 +145,11 @@ fn get_exceptions(log: &[&str], project_dir: &str, package: &str) -> Vec<types::
                     break 'exception;
                 };
 
-                if !line.trim().starts_with("at ") {
-                    if let Some(line) = log.get(y + 1) {
-                        if !line.trim().starts_with("at ") {
-                            break 'exception;
-                        }
-                    }
+                if !line.trim().starts_with("at ")
+                    && let Some(line) = log.get(y + 1)
+                    && !line.trim().starts_with("at ")
+                {
+                    break 'exception;
                 }
 
                 end = y;

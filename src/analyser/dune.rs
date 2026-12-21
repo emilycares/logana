@@ -26,27 +26,27 @@ fn parse_file_error(
     project_dir: &str,
 ) -> Vec<types::Message> {
     let mut errors: Vec<types::Message> = vec![];
-    if line.starts_with("File ") {
-        if let Some(location) = parse_location(line, project_dir) {
-            'errors: for y in 1.. {
-                let y = start_index + y;
-                let Some(line) = lines.get(y) else {
-                    break 'errors;
-                };
-                let line = line.trim();
+    if line.starts_with("File ")
+        && let Some(location) = parse_location(line, project_dir)
+    {
+        'errors: for y in 1.. {
+            let y = start_index + y;
+            let Some(line) = lines.get(y) else {
+                break 'errors;
+            };
+            let line = line.trim();
 
-                if line.is_empty() {
-                    break 'errors;
-                }
+            if line.is_empty() {
+                break 'errors;
+            }
 
-                if line.starts_with("Error: ") {
-                    errors.push(types::Message {
-                        error: line.to_string(),
-                        locations: vec![location],
-                    });
+            if line.starts_with("Error: ") {
+                errors.push(types::Message {
+                    error: line.to_string(),
+                    locations: vec![location],
+                });
 
-                    break 'errors;
-                }
+                break 'errors;
             }
         }
     }
@@ -61,16 +61,15 @@ fn parse_file_error(
 fn parse_location(line: &str, project_dir: &str) -> Option<types::Location> {
     let line = &line[6..line.len() - 1];
 
-    if let Some((path, rest)) = line.split_once("\", line ") {
-        if let Some((row, rest)) = rest.split_once(", characters ") {
-            if let Some((col, _)) = rest.split_once('-') {
-                return Some(types::Location {
-                    path: format!("{project_dir}/{path}"),
-                    row: row.parse().unwrap_or_default(),
-                    col: col.parse::<usize>().unwrap_or_default(),
-                });
-            }
-        }
+    if let Some((path, rest)) = line.split_once("\", line ")
+        && let Some((row, rest)) = rest.split_once(", characters ")
+        && let Some((col, _)) = rest.split_once('-')
+    {
+        return Some(types::Location {
+            path: format!("{project_dir}/{path}"),
+            row: row.parse().unwrap_or_default(),
+            col: col.parse::<usize>().unwrap_or_default(),
+        });
     }
 
     None

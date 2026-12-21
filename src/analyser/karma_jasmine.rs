@@ -47,45 +47,45 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
                     }
                 }
             }
-            if line.ends_with(" FAILED") {
-                if let Some(error) = lines.get(i + 1) {
-                    let error = error.trim();
+            if line.ends_with(" FAILED")
+                && let Some(error) = lines.get(i + 1)
+            {
+                let error = error.trim();
 
-                    'search_error: for y in 2.. {
-                        let i = i + y;
-                        if let Some(line) = lines.get(i) {
-                            let line = line.trim();
+                'search_error: for y in 2.. {
+                    let i = i + y;
+                    if let Some(line) = lines.get(i) {
+                        let line = line.trim();
 
-                            if line.starts_with("Expected ") {
+                        if line.starts_with("Expected ") {
+                            continue 'search_error;
+                        }
+
+                        if line.starts_with("Error: ") {
+                            continue 'search_error;
+                        }
+
+                        if let Some(previous_line) = lines.get(i - 1) {
+                            let previous_line = previous_line.trim();
+                            if (previous_line.starts_with("Expected ")
+                                || previous_line.starts_with("Error: "))
+                                && !line.contains("(src/app")
+                            {
                                 continue 'search_error;
                             }
+                        }
 
-                            if line.starts_with("Error: ") {
-                                continue 'search_error;
-                            }
-
-                            if let Some(previous_line) = lines.get(i - 1) {
-                                let previous_line = previous_line.trim();
-                                if (previous_line.starts_with("Expected ")
-                                    || previous_line.starts_with("Error: "))
-                                    && !line.contains("(src/app")
-                                {
-                                    continue 'search_error;
-                                }
-                            }
-
-                            if line.contains("(src/app") {
-                                if let Some(location) = parse_test_location(line, project_dir) {
-                                    errors.push(types::Message {
-                                        error: error.to_string(),
-                                        locations: vec![location],
-                                    });
-                                    break 'search_error;
-                                }
-                            }
-                        } else {
+                        if line.contains("(src/app")
+                            && let Some(location) = parse_test_location(line, project_dir)
+                        {
+                            errors.push(types::Message {
+                                error: error.to_string(),
+                                locations: vec![location],
+                            });
                             break 'search_error;
                         }
+                    } else {
+                        break 'search_error;
                     }
                 }
             }
@@ -116,10 +116,10 @@ fn parse_exception(log: &[&str], project_dir: &str) -> Option<types::Message> {
             location_w.clone_into(&mut location);
         }
 
-        if let Some((_, location_w)) = line.split_once(" (") {
-            if location_w.starts_with("src/") {
-                location_w.clone_into(&mut location);
-            }
+        if let Some((_, location_w)) = line.split_once(" (")
+            && location_w.starts_with("src/")
+        {
+            location_w.clone_into(&mut location);
         }
 
         //// without closing bracket

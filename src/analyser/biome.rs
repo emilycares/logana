@@ -9,14 +9,12 @@ pub fn analyse(log: &str, _project_dir: &str) -> Vec<types::Message> {
     let line_len = &lines.len();
 
     for i in 0..*line_len {
-        if let Some(line) = lines.get(i) {
-            if line.ends_with("━━━━━━━━━━") {
-                if let Some(desc) = lines.get(i + 2) {
-                    if let Some(error) = parse_line(line, desc) {
-                        errors.push(error);
-                    }
-                }
-            }
+        if let Some(line) = lines.get(i)
+            && line.ends_with("━━━━━━━━━━")
+            && let Some(desc) = lines.get(i + 2)
+            && let Some(error) = parse_line(line, desc)
+        {
+            errors.push(error);
         }
     }
 

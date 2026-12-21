@@ -37,14 +37,8 @@ async fn handle_watch(args: &Args, project_dir: &str) {
 
         let args = args.clone();
         let project_dir = project_dir.to_string();
-        tokio::spawn(async move {
-            act_fs(args, project_dir, orx).await;
-        });
 
-        // Prevent the main task from exiting prematurely
-        loop {
-            tokio::time::sleep(tokio::time::Duration::from_secs(1)).await;
-        }
+        act_fs(args, project_dir, orx).await;
     }
 }
 
@@ -54,6 +48,7 @@ async fn act_fs(args: Args, project_dir: String, mut orx: tokio::sync::watch::Re
             break;
         };
         if !has_changed {
+            tokio::time::sleep(tokio::time::Duration::from_secs(1)).await;
             continue;
         }
         orx.borrow_and_update();
@@ -68,21 +63,20 @@ fn listen_fs(watch: &String, otx: &tokio::sync::watch::Sender<&str>) {
     let config = notify::Config::default()
         .with_compare_contents(true)
         .with_poll_interval(Duration::from_millis(500));
-    if let Ok(mut watcher) = PollWatcher::new(tx, config) {
-        if watcher
+    if let Ok(mut watcher) = PollWatcher::new(tx, config)
+        && watcher
             .watch(Path::new(watch), RecursiveMode::Recursive)
             .is_ok()
-        {
-            for e in rx.into_iter().flatten() {
-                if let Some(path) = e.paths.first() {
-                    if let Ok(meta) = std::fs::metadata(path) {
-                        if meta.is_file() {
-                            let _ = otx.send("");
-                        }
-                    }
-                }
+    {
+        for e in rx.into_iter().flatten() {
+            if let Some(path) = e.paths.first()
+                && let Ok(meta) = std::fs::metadata(path)
+                && meta.is_file()
+            {
+                let _ = otx.send("");
             }
         }
+        std::thread::sleep(std::time::Duration::from_secs(1));
     }
 }
 

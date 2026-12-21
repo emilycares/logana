@@ -10,23 +10,21 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
 
     for i in 0..*line_len {
         if let Some(line) = lines.get(i) {
-            if line.starts_with("error: ")
+            if (line.starts_with("error: ")
                 || line.starts_with("error[")
-                || line.starts_with("warning: ")
+                || line.starts_with("warning: "))
+                && let Some((_, error)) = line.split_once(": ")
+                && let Some(location_line) = lines.get(i + 1)
             {
-                if let Some((_, error)) = line.split_once(": ") {
-                    if let Some(location_line) = lines.get(i + 1) {
-                        let location_line = location_line.trim();
-                        if location_line.starts_with("-->") {
-                            let location = &location_line[4..];
+                let location_line = location_line.trim();
+                if location_line.starts_with("-->") {
+                    let location = &location_line[4..];
 
-                            if let Some(location) = parse_location(location, project_dir) {
-                                errors.push(types::Message {
-                                    error: error.to_string(),
-                                    locations: vec![location],
-                                });
-                            }
-                        }
+                    if let Some(location) = parse_location(location, project_dir) {
+                        errors.push(types::Message {
+                            error: error.to_string(),
+                            locations: vec![location],
+                        });
                     }
                 }
             }
@@ -43,13 +41,13 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
                     if let Some(error_end) = quotes.get(3) {
                         let error = &line[error_start..*error_end];
 
-                        if let Some((_, location)) = line.split_once(", ") {
-                            if let Some(location) = parse_location(location, project_dir) {
-                                errors.push(types::Message {
-                                    error: error.to_string(),
-                                    locations: vec![location],
-                                });
-                            }
+                        if let Some((_, location)) = line.split_once(", ")
+                            && let Some(location) = parse_location(location, project_dir)
+                        {
+                            errors.push(types::Message {
+                                error: error.to_string(),
+                                locations: vec![location],
+                            });
                         }
                     } else {
                         // muiti line error excplaination
@@ -60,27 +58,26 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
                                 break 'pani;
                             };
 
-                            if let Some((_, possible_location)) = line.split_once("', ") {
-                                if let Some(location) =
+                            if let Some((_, possible_location)) = line.split_once("', ")
+                                && let Some(location) =
                                     parse_location(possible_location, project_dir)
-                                {
-                                    errors.push(types::Message {
-                                        error: error.to_string(),
-                                        locations: vec![location],
-                                    });
-                                }
+                            {
+                                errors.push(types::Message {
+                                    error: error.to_string(),
+                                    locations: vec![location],
+                                });
                             }
                         }
                     }
                 } else if let Some((_, path)) = line.split_once(" panicked at ") {
                     let path = &path[0..path.len() - 1];
-                    if let Some(location) = parse_location(path, project_dir) {
-                        if let Some(error) = lines.get(i + 1) {
-                            errors.push(types::Message {
-                                error: (*error).to_string(),
-                                locations: vec![location],
-                            });
-                        }
+                    if let Some(location) = parse_location(path, project_dir)
+                        && let Some(error) = lines.get(i + 1)
+                    {
+                        errors.push(types::Message {
+                            error: (*error).to_string(),
+                            locations: vec![location],
+                        });
                     }
                 }
             }
@@ -98,18 +95,16 @@ fn parse_location(location: &str, project_dir: &str) -> Option<types::Location> 
         if let Some(pathr) = path.strip_prefix("./") {
             path = pathr.to_string();
         }
-        if let Some(row) = parts.get(1) {
-            if let Ok(row) = row.parse::<usize>() {
-                if let Some(col) = parts.get(2) {
-                    if let Ok(col) = col.parse::<usize>() {
-                        return Some(types::Location {
-                            path: format!("{project_dir}/{path}"),
-                            row,
-                            col,
-                        });
-                    }
-                }
-            }
+        if let Some(row) = parts.get(1)
+            && let Ok(row) = row.parse::<usize>()
+            && let Some(col) = parts.get(2)
+            && let Ok(col) = col.parse::<usize>()
+        {
+            return Some(types::Location {
+                path: format!("{project_dir}/{path}"),
+                row,
+                col,
+            });
         }
     }
     None

@@ -9,10 +9,10 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
     let line_len = &lines.len();
 
     for i in 0..*line_len {
-        if let Some(line) = lines.get(i) {
-            if let Some(error) = parse_line(line, project_dir) {
-                errors.push(error);
-            }
+        if let Some(line) = lines.get(i)
+            && let Some(error) = parse_line(line, project_dir)
+        {
+            errors.push(error);
         }
     }
 

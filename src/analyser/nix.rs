@@ -9,10 +9,11 @@ pub fn analyse(log: &str, project_dir: &str) -> Vec<types::Message> {
     let line_len = lines.len();
 
     for i in 0..line_len {
-        if let Some(line) = lines.get(i) {
-            if line.starts_with("Failed! ") && line.ends_with(" error found at:") {
-                errors.extend(parse_fmt_errors(lines, i, line_len, project_dir));
-            }
+        if let Some(line) = lines.get(i)
+            && line.starts_with("Failed! ")
+            && line.ends_with(" error found at:")
+        {
+            errors.extend(parse_fmt_errors(lines, i, line_len, project_dir));
         }
     }
 
@@ -31,12 +32,11 @@ fn parse_fmt_errors(
             if !line.starts_with("- ") {
                 break;
             }
-            if let Some(error_line) = lines.get(i + 1) {
-                if let Some(error_line) = parse_error_line(error_line) {
-                    if let Some(error) = parse_fmt_line(line, error_line, project_dir) {
-                        out.push(error);
-                    }
-                }
+            if let Some(error_line) = lines.get(i + 1)
+                && let Some(error_line) = parse_error_line(error_line)
+                && let Some(error) = parse_fmt_line(line, error_line, project_dir)
+            {
+                out.push(error);
             }
         }
     }
