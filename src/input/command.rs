@@ -1,5 +1,8 @@
 use regex::Regex;
-use std::io::{BufRead, BufReader};
+use std::{
+    io::{BufRead, BufReader},
+    sync::OnceLock,
+};
 
 use subprocess::{Exec, Redirection};
 
@@ -17,13 +20,17 @@ pub fn run_command_and_collect(command: &str) -> String {
     let reader = BufReader::new(stream);
 
     let mut output = String::new();
+    let regex = REGEX.get_or_init(|| {
+        Regex::new("\\x1B\\[(?:;?[0-9]{1,3})+[mGK]").expect("Unbale to create regex to strip color")
+    });
 
     reader.lines().for_each(|line| {
         if let Ok(line) = line {
             let line = format!("{line}\n");
             print!("{line}");
 
-            output.push_str(&strip_color(&line));
+            let repl = regex.replace_all(&line, "").into_owned();
+            output.push_str(&repl);
         } else {
             println!("{line:?}");
         }
@@ -32,10 +39,13 @@ pub fn run_command_and_collect(command: &str) -> String {
     output
 }
 
+static REGEX: OnceLock<Regex> = OnceLock::new();
+
 /// Remove shell colors
 #[must_use]
 pub fn strip_color(text: &str) -> String {
-    let re = Regex::new("\\x1B\\[(?:;?[0-9]{1,3})+[mGK]")
-        .expect("Unbale to create regex to strip color");
-    re.replace_all(text, String::new()).to_string()
+    let re = REGEX.get_or_init(|| {
+        Regex::new("\\x1B\\[(?:;?[0-9]{1,3})+[mGK]").expect("Unbale to create regex to strip color")
+    });
+    re.replace_all(text, "").to_string()
 }
